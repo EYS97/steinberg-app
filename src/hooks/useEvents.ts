@@ -9,6 +9,7 @@ import {
   formatGregorianDate,
   normalizeHolidayTitle,
 } from '@/lib/dates';
+import { partitionShabbatHolidays, mergedShabbatHolidayTitle } from '@/lib/shabbatHoliday';
 import type { AppEvent, EventType } from '@/types';
 
 // The old vanilla-JS app never stored Shabbat/holiday events in Firestore — it
@@ -56,7 +57,12 @@ function loadHebcal(): Promise<HebcalData> {
 const PAST_WEEKS = 52;
 const FUTURE_WEEKS = 12;
 
-function generateShabbatot(parashot: Record<string, string>): AppEvent[] {
+const isSaturday = (dateStr: string) => new Date(`${dateStr}T12:00:00`).getDay() === 6;
+
+function generateShabbatot(
+  parashot: Record<string, string>,
+  holidayOnShabbat: Map<string, string> = new Map()
+): AppEvent[] {
   const out: AppEvent[] = [];
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const d = new Date(today);
@@ -65,16 +71,20 @@ function generateShabbatot(parashot: Record<string, string>): AppEvent[] {
   for (let i = 0; i < PAST_WEEKS + FUTURE_WEEKS; i++) {
     const dateStr = fmt(d);
     const parasha = parashot[dateStr] || '';
+    const holiday = holidayOnShabbat.get(dateStr);
     out.push({
       id: `shabbat-${dateStr}`,
-      title: parasha
-        ? `שבת פרשת ${parasha}`
-        : `שבת ${formatGregorianDate(d, 'short')}`,
+      title: holiday
+        ? mergedShabbatHolidayTitle(parasha, holiday)
+        : parasha
+          ? `שבת פרשת ${parasha}`
+          : `שבת ${formatGregorianDate(d, 'short')}`,
       date: Timestamp.fromDate(new Date(`${dateStr}T12:00:00`)),
       type: 'shabbat',
       notes: '',
       parasha,
       auto: true,
+      ...(holiday ? { coincidingHoliday: holiday } : {}),
     });
     d.setDate(d.getDate() + 7);
   }
@@ -160,8 +170,10 @@ export function useEvents() {
       }
     });
 
-    // Then Hebcal holidays, then Shabbatot fill the remaining dates
-    for (const ev of [...generateHolidays(hebcal.holidays), ...generateShabbatot(hebcal.parashot)]) {
+    // Then Hebcal holidays, then Shabbatot fill the remaining dates. A holiday
+    // on Shabbat is folded into that Shabbat (one event, Shabbat seudot).
+    const { standalone, onShabbat } = partitionShabbatHolidays(hebcal.holidays, isSaturday);
+    for (const ev of [...generateHolidays(standalone), ...generateShabbatot(hebcal.parashot, onShabbat)]) {
       const key = ev.date.toDate().toDateString();
       if (taken.has(key)) continue;
       taken.add(key);

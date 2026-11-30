@@ -127,6 +127,9 @@ export interface AppEvent {
   /** True for client-generated events (Shabbatot, Hebcal holidays) — not stored in Firestore */
   auto?: boolean;
   isHoliday?: boolean;
+  /** Set on a Shabbat that coincides with a holiday (e.g. Shabbat Chanukah) —
+   *  the holiday's title. The day is ONE Shabbat event with Shabbat seudot. */
+  coincidingHoliday?: string;
   /** Which calendar the user anchored this event to (default gregorian) */
   calendarType?: CalendarType;
   /** Original Hebrew date when calendarType is 'hebrew' */
