@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2, Users, Lock, ClipboardList } from 'lucide-react';
 import { motion } from 'framer-motion';
 import {
@@ -24,8 +24,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useCalendarMode } from '@/hooks/useCalendarMode';
 import { formatDateByMode } from '@/lib/dates';
 import {
-  SHABBAT_SEUDOT,
-  HOLIDAY_SEUDOT,
+  seudahOptionsFor,
   SEUDAH_ICONS,
   BRINGING_OPTIONS,
   HOUSEHOLD_RESIDENTS,
@@ -81,13 +80,15 @@ export function Seudot({ user, isAdmin }: SeudotProps) {
   // (Jerusalem) — not until civil noon or midnight. The default is the same
   // active event the homepage focuses, so the two pages stay in sync.
   const upcomingEvents = upcomingEventsFrom(events, now, { shabbatHolidayOnly: true });
-  const [selectedEventId, setSelectedEventId] = useState('');
+  // `?event=<id>` preselects an event (e.g. a night from the home Chanukah card).
+  const [searchParams] = useSearchParams();
+  const [selectedEventId, setSelectedEventId] = useState(() => searchParams.get('event') ?? '');
   const eventId = selectedEventId || resolveDefaultEventId(events, now) || upcomingEvents[0]?.id || '';
   const event = events.find(e => e.id === eventId);
   const closedEventIds = useClosedEvents();
   const isClosed = closedEventIds.includes(eventId);
   const canAct = !isClosed || isAdmin;
-  const seudahOptions: SeudahType[] = event?.type === 'holiday' ? HOLIDAY_SEUDOT : SHABBAT_SEUDOT;
+  const seudahOptions: SeudahType[] = seudahOptionsFor(event);
 
   // Room bookings (חדרים) carry their own meal participation. They feed the
   // seudah count read-only — the booking is still managed on the Rooms page.

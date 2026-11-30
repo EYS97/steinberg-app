@@ -164,11 +164,14 @@ export type SeudahType =
   | 'סעודת שבת'
   | 'סעודה שלישית'
   | 'ערב חג'
-  | 'סעודת חג';
+  | 'סעודת חג'
+  | 'הדלקת נרות';
 
 export const SHABBAT_SEUDOT: SeudahType[] = ['סעודת ערב שבת', 'סעודת שבת', 'סעודה שלישית'];
 export const HOLIDAY_SEUDOT: SeudahType[] = ['ערב חג', 'סעודת חג'];
-export const ALL_SEUDOT: SeudahType[] = [...SHABBAT_SEUDOT, ...HOLIDAY_SEUDOT];
+/** A Chanukah weekday night: one "we're coming for candle lighting" gathering. */
+export const CHANUKAH_SEUDOT: SeudahType[] = ['הדלקת נרות'];
+export const ALL_SEUDOT: SeudahType[] = [...SHABBAT_SEUDOT, ...HOLIDAY_SEUDOT, ...CHANUKAH_SEUDOT];
 
 export const SEUDAH_ICONS: Record<SeudahType, string> = {
   'סעודת ערב שבת': '🕯',
@@ -176,7 +179,13 @@ export const SEUDAH_ICONS: Record<SeudahType, string> = {
   'סעודה שלישית':  '🌅',
   'ערב חג':        '🕯',
   'סעודת חג':      '✨',
+  'הדלקת נרות':    '🕎',
 };
+
+/** A (weekday) Chanukah event — Hebcal titles them "חנוכה: <n> נרות". */
+export function isChanukahEvent(event: { type?: string; title?: string } | null | undefined): boolean {
+  return event?.type === 'holiday' && (event.title ?? '').startsWith('חנוכה');
+}
 
 /** "What are you bringing?" quick-pick options; 'אחר' enables free text */
 export const BRINGING_OPTIONS = ['קינוח', 'מנה עיקרית', 'סלט', 'שתייה', 'אחר'] as const;
@@ -193,9 +202,15 @@ export interface Seudah {
   synthetic?: boolean;
 }
 
-/** The seudot every Shabbat/holiday has by default. */
-export function defaultSeudotTypes(eventType?: string): SeudahType[] {
+/** The seudot every Shabbat/holiday has by default (Chanukah nights: candle lighting). */
+export function defaultSeudotTypes(eventType?: string, eventTitle?: string): SeudahType[] {
+  if (isChanukahEvent({ type: eventType, title: eventTitle })) return CHANUKAH_SEUDOT;
   return eventType === 'holiday' ? HOLIDAY_SEUDOT : SHABBAT_SEUDOT;
+}
+
+/** Seudah options offered for an event (Seudot page, room meal opt-ins). */
+export function seudahOptionsFor(event: { type?: string; title?: string } | null | undefined): SeudahType[] {
+  return defaultSeudotTypes(event?.type, event?.title);
 }
 
 /** Deterministic id for an auto-default seudah (so registrations can target it
@@ -218,7 +233,7 @@ export function seudotForEvent(
   if (!event) return [];
   const fs = all.filter(s => s.eventId === event.id);
   const byType = new Map(fs.map(s => [s.type, s]));
-  const defaults = defaultSeudotTypes(event.type);
+  const defaults = defaultSeudotTypes(event.type, event.title);
   const out: Seudah[] = defaults.map(
     type =>
       byType.get(type) ?? {

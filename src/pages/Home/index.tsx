@@ -10,6 +10,8 @@ import { LogoIcon } from '@/components/ui/LogoIcon';
 import { HomeHeroBackground } from '@/components/ui/HomeHeroBackground';
 import { FamilyEventsHub } from '@/components/home/FamilyEventsHub';
 import { WelcomeCard } from '@/components/home/WelcomeCard';
+import { ChanukahNightsCard } from '@/components/home/ChanukahNightsCard';
+import { buildChanukahSchedule, visibleChanukahYear } from '@/lib/chanukah';
 import { useToast } from '@/components/ui/Toast';
 import { useActiveEvent } from '@/hooks/useActiveEvent';
 import { isActiveOrUpcoming } from '@/lib/jewishEvents';
@@ -263,6 +265,12 @@ export function Home({ user, isAdmin }: HomeProps) {
       pendingAllocation,
     };
   }, [focusEvent, focusClosed, seudot, registrations, bookings, locks, requests, availability, today]);
+
+  // ── Chanukah nights: who's coming each evening (a week before → 8th day) ──
+  const chanukah = useMemo(() => {
+    const hebrewYear = visibleChanukahYear(now);
+    return hebrewYear ? buildChanukahSchedule({ hebrewYear, now, registrations, bookings }) : null;
+  }, [now, registrations, bookings]);
 
   // ── Pending hosting requests (operational queue) ─────────────────────────
   const pendingRequests = useMemo(
@@ -564,6 +572,18 @@ export function Home({ user, isAdmin }: HomeProps) {
         >
           {/* Main column */}
           <div className="contents xl:flex xl:flex-col xl:gap-6 xl:flex-1 xl:min-w-0">
+          {/* ── 2b. Chanukah nights — only around Chanukah, above the seudot ── */}
+          {chanukah && (
+            <motion.section variants={stagger.item} className="order-0 xl:order-none">
+              <ChanukahNightsCard
+                schedule={chanukah}
+                isEventOpen={id => isAdmin || !closedEventIds.includes(id)}
+                hasEvent={id => events.some(e => e.id === id)}
+                onJoin={n => navigate(`/seudot?event=${encodeURIComponent(n.eventId)}`)}
+              />
+            </motion.section>
+          )}
+
           {/* ── 3. Seudot of the upcoming Shabbat / holiday ─────────────────── */}
           {focusEvent && focus && (
             <motion.section variants={stagger.item} ref={detailsRef} className="scroll-mt-20 order-1 xl:order-none">

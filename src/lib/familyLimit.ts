@@ -8,6 +8,7 @@ import type {
   SeudahRegistration,
   SeudahType,
 } from '@/types';
+import { isChanukahEvent } from '@/types';
 
 // ── Guest-family limit — shared business logic ────────────────────────────
 // Single source of truth for "which family counts toward the hosting limit",
@@ -35,11 +36,14 @@ export const FAMILY_LIMIT_START = new Date(2026, 7, 2); // 2026-08-02 local
 
 /** Does the guest-family limit mechanism apply to this event at all? */
 export function limitAppliesToEvent(
-  event: Pick<AppEvent, 'type' | 'date'> | undefined | null,
+  event: (Pick<AppEvent, 'type' | 'date'> & { title?: string }) | undefined | null,
   start: Date = FAMILY_LIMIT_START
 ): boolean {
   if (!event) return false;
   if (event.type !== 'shabbat' && event.type !== 'holiday') return false;
+  // Chanukah weekday nights are an open "come light candles" gathering — no
+  // guest-family cap (user decision, Nov 2026).
+  if (isChanukahEvent(event)) return false;
   const d = event.date?.toDate?.();
   if (!d) return false;
   return d.getTime() >= start.getTime();

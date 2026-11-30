@@ -18,7 +18,7 @@ import { useFamilies } from '@/hooks/useFamilies';
 import { useToast } from '@/components/ui/Toast';
 import { useCalendarMode } from '@/hooks/useCalendarMode';
 import { formatDateByMode } from '@/lib/dates';
-import { ROOMS, SHABBAT_SEUDOT, HOLIDAY_SEUDOT } from '@/types';
+import { ROOMS, seudahOptionsFor } from '@/types';
 import { setDoc, doc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import type { User } from 'firebase/auth';
@@ -44,7 +44,7 @@ export function Rooms({ user, isAdmin }: RoomsProps) {
   const eventId = selectedEventId || resolveDefaultEventId(events, now) || upcomingEvents[0]?.id || '';
   const event = events.find(e => e.id === eventId);
   const isClosed = closedEventIds.includes(eventId);
-  const seudahOptions = event?.type === 'holiday' ? HOLIDAY_SEUDOT : SHABBAT_SEUDOT;
+  const seudahOptions = seudahOptionsFor(event);
 
   const { bookings, loading: bkLoading } = useBookingsForEvent(eventId);
   const roomStats = computeRoomStats(bookings, locks, isClosed);
